@@ -1,10 +1,9 @@
 # Private butterfly page
 
 `/for-you/` is a standalone static page. It does not inherit the blog layout.
-The published repository contains only the unlock shell and an authenticated,
+The repository contains the unlock shell, the piano recording and an authenticated,
 encrypted HTML payload. The password, private HTML source and derived key must
-never be committed. No analytics, external fonts, audio downloads or CDN code
-are needed.
+never be committed. No analytics, external fonts or CDN code are needed.
 
 ## Updating the private scene
 
@@ -22,9 +21,9 @@ tag is appended to the ciphertext for the browser Web Crypto API. Passwords are
 normalized to NFC; emoji presentation selectors are ignored consistently in
 both encryption and decryption. Passwords are not stored in browser storage.
 
-The melody is an original looping piano-style instrumental synthesized with
-Web Audio, with a play/pause control. Music starts from the unlock interaction
-when the browser permits; the music control remains available as a fallback.
+The original piano melody loops through a native audio element using `for-you/piano.wav`.
+The page tries to play after unlock. The play/pause button can start playback
+directly on browsers that require a tap.
 Reduced motion displays the completed curve. The animation can be paused or
 restarted, pauses in background tabs, and reflows when the viewport changes.
 

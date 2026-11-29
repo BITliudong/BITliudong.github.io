@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#080d20">
+  <meta name="referrer" content="no-referrer">
+  <title>🤖🩵🦋</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='.9em' font-size='56'%3E🦋%3C/text%3E%3C/svg%3E">
+  <style>
+    *{box-sizing:border-box}html{color-scheme:dark}body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% 40%,#172542 0%,#0b1229 42%,#060b18 100%);color:#e3eaf5;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;display:grid;place-items:center;padding:28px}
+    .gate{width:min(100%,380px);text-align:center}.mark{font-size:36px;letter-spacing:12px;padding-left:12px;margin-bottom:40px}h1{font-family:Georgia,"Songti SC",serif;font-size:28px;font-weight:400;letter-spacing:5px;margin:0 0 16px}.intro{font-size:14px;color:#a0b0c9;letter-spacing:2px;line-height:1.9;margin:0 0 35px}label{display:block;text-align:left;font-size:14px;color:#b9c7db;margin-bottom:12px}input,button{font:inherit;width:100%;border-radius:12px;min-height:52px}input{background:#ffffff05;border:1px solid #6f8baf55;color:#fff;padding:12px 16px;text-align:center;font-size:20px;letter-spacing:5px;outline:none}input:focus-visible{border-color:#9de2ee;box-shadow:0 0 0 3px #9de2ee20}button{margin-top:16px;border:1px solid #a2e3e45c;background:linear-gradient(110deg,#bbd9ec,#b8c9e9);color:#17253d;font-size:15px;letter-spacing:3px;cursor:pointer}button:hover{filter:brightness(1.07)}button:focus-visible{outline:2px solid #e1f9ff;outline-offset:5px}button:disabled{opacity:.6;cursor:wait}#message{min-height:44px;font-size:14px;line-height:1.7;color:#e7afc0;letter-spacing:1px;margin:16px 0 0}.footnote{font-size:12px;color:#72839f;letter-spacing:2px;margin-top:32px}.thread{width:1px;height:60px;background:linear-gradient(transparent,#8ec9dd88,transparent);margin:0 auto 26px}
+  </style>
+</head>
+<body>
+  <main class="gate">
+    <div class="mark" aria-label="机器人、蓝心、蝴蝶">🤖🩵🦋</div>
+    <div class="thread" aria-hidden="true"></div>
+    <h1>有一份心意，等你开启</h1>
+    <p class="intro">输入我们的秘密<br>让一束光，为你而亮</p>
+    <form id="unlock">
+      <label for="password">专属口令</label>
+      <input id="password" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="message" placeholder="在这里输入" enterkeyhint="go">
+      <button id="open" type="submit">开启这份心意</button>
+      <p id="message" role="status" aria-live="polite"></p>
+    </form>
+    <p class="footnote">耳机里，藏着另一半温柔</p>
+    <noscript>请开启 JavaScript，以解锁这份心意。</noscript>
+  </main>
+  <script>
+    (() => {
+      const form = document.querySelector('#unlock');
+      const input = document.querySelector('#password');
+      const button = document.querySelector('#open');
+      const message = document.querySelector('#message');
+      const decode = value => Uint8Array.from(atob(value), char => char.charCodeAt(0));
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (button.disabled) return;
+        if (!window.isSecureContext || !window.crypto?.subtle) {
+          message.textContent = '请使用 HTTPS 链接，并在较新的浏览器中打开。';
+          return;
+        }
+        button.disabled = true;
+        button.textContent = '正在开启…';
+        message.textContent = '';
+        let audioContext;
+        // Resume inside the actual tap, before asynchronous decryption.
+        try {
+          const Audio = window.AudioContext || window.webkitAudioContext;
+          if (Audio) {
+            audioContext = new Audio();
+            audioContext.resume().catch(() => {});
+          }
+        } catch (_) { /* The visual experience also works without audio. */ }
+        try {
+          const response = await fetch('./content.json', { cache: 'no-store' });
+          if (!response.ok) throw new Error('network');
+          const data = await response.json();
+          const password = input.value.normalize('NFC').replace(/[\uFE0E\uFE0F]/g, '');
+          input.value = '';
+          const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+          const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', iterations: data.iterations, salt: decode(data.salt) }, material, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+          let plaintext;
+          try {
+            plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: decode(data.iv) }, key, decode(data.ciphertext));
+          } catch (_) { throw new Error('password'); }
+          const page = new DOMParser().parseFromString(new TextDecoder().decode(plaintext), 'text/html');
+          const scripts = Array.from(page.querySelectorAll('script'));
+          scripts.forEach(script => script.remove());
+          window.__butterflyAudioContext = audioContext;
+          document.head.replaceChildren(...Array.from(page.head.childNodes));
+          document.body.replaceChildren(...Array.from(page.body.childNodes));
+          scripts.forEach(source => {
+            const script = document.createElement('script');
+            script.textContent = source.textContent;
+            document.body.append(script);
+          });
+        } catch (error) {
+          audioContext?.close().catch(() => {});
+          message.textContent = error.message === 'password' ? '口令还差一点点，再试一次吧。' : '暂时没能打开，请检查网络后重试。';
+          button.disabled = false;
+          button.textContent = '开启这份心意';
+          input.focus();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

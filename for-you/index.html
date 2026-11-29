@@ -35,6 +35,79 @@
       const button = document.querySelector('#open');
       const message = document.querySelector('#message');
       const decode = value => Uint8Array.from(atob(value), char => char.charCodeAt(0));
+      function installMusicPlayer() {
+        const sceneButton = document.querySelector('#music');
+        const status = document.querySelector('#audio-status');
+        if (!sceneButton || !status) return;
+
+        // The existing encrypted scene binds a Web Audio handler to its button.
+        // Reuse its appearance with a fresh button for native media playback.
+        const musicButton = sceneButton.cloneNode(true);
+        sceneButton.replaceWith(musicButton);
+        const label = musicButton.querySelector('#music-label');
+        const piano = document.createElement('audio');
+        piano.src = './piano.wav';
+        piano.preload = 'auto';
+        piano.loop = true;
+        piano.hidden = true;
+        document.body.append(piano);
+
+        function showMusic(playing, text) {
+          musicButton.setAttribute('aria-pressed', String(playing));
+          musicButton.setAttribute('aria-label', playing
+            ? '暂停钢琴曲《予你，温柔》'
+            : '播放钢琴曲《予你，温柔》');
+          label.textContent = text;
+        }
+
+        function startMusic(fromButton) {
+          if (piano.error) piano.load();
+          if (fromButton) showMusic(false, '正在加载…');
+          // When tapped, call play directly so Safari can use the gesture.
+          piano.play().catch(error => {
+            if (!piano.paused || error.name === 'AbortError') return;
+            if (error.name === 'NotAllowedError') {
+              showMusic(false, '播放钢琴');
+              status.textContent = '请点播放钢琴开启音乐。';
+            } else {
+              showMusic(false, '重试音乐');
+              status.textContent = '音乐未能播放，请点重试音乐。';
+            }
+          });
+        }
+
+        piano.addEventListener('playing', () => {
+          showMusic(true, '予你，温柔');
+          status.textContent = '正在播放钢琴曲《予你，温柔》。';
+        });
+        piano.addEventListener('pause', () => {
+          showMusic(false, '播放钢琴');
+          status.textContent = '钢琴曲已暂停。';
+        });
+        piano.addEventListener('error', () => {
+          showMusic(false, '重试音乐');
+          status.textContent = '音乐加载失败，请点重试音乐。';
+        });
+        musicButton.addEventListener('click', () => {
+          if (piano.paused) startMusic(true);
+          else piano.pause();
+        });
+
+        let resumeOnReturn = false;
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            resumeOnReturn = !piano.paused;
+            piano.pause();
+          } else if (resumeOnReturn) {
+            resumeOnReturn = false;
+            startMusic(false);
+          }
+        });
+
+        showMusic(false, '播放钢琴');
+        if (!document.hidden) startMusic(false);
+      }
+
       form.addEventListener('submit', async event => {
         event.preventDefault();
         if (button.disabled) return;
@@ -45,15 +118,6 @@
         button.disabled = true;
         button.textContent = '正在开启…';
         message.textContent = '';
-        let audioContext;
-        // Resume inside the actual tap, before asynchronous decryption.
-        try {
-          const Audio = window.AudioContext || window.webkitAudioContext;
-          if (Audio) {
-            audioContext = new Audio();
-            audioContext.resume().catch(() => {});
-          }
-        } catch (_) { /* The visual experience also works without audio. */ }
         try {
           const response = await fetch('./content.json', { cache: 'no-store' });
           if (!response.ok) throw new Error('network');
@@ -69,7 +133,6 @@
           const page = new DOMParser().parseFromString(new TextDecoder().decode(plaintext), 'text/html');
           const scripts = Array.from(page.querySelectorAll('script'));
           scripts.forEach(script => script.remove());
-          window.__butterflyAudioContext = audioContext;
           document.head.replaceChildren(...Array.from(page.head.childNodes));
           document.body.replaceChildren(...Array.from(page.body.childNodes));
           scripts.forEach(source => {
@@ -77,8 +140,8 @@
             script.textContent = source.textContent;
             document.body.append(script);
           });
+          installMusicPlayer();
         } catch (error) {
-          audioContext?.close().catch(() => {});
           message.textContent = error.message === 'password' ? '口令还差一点点，再试一次吧。' : '暂时没能打开，请检查网络后重试。';
           button.disabled = false;
           button.textContent = '开启这份心意';

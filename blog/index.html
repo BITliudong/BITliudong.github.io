@@ -3,8 +3,8 @@ layout: default
 title: Littlewood's Blog
 ---
 <h1>{{ page.title }}</h1>
-<p><a href="{{ '/for-you/' | relative_url }}">🤖🩵🦋</a></p>
 <ul class="posts">
+  <li><span>{{ '2026-11-29' | date_to_string }}</span> &raquo; <a href="{{ '/for-you/' | relative_url }}" title="🤖🩵🦋">🤖🩵🦋</a></li>
 
   {% for post in site.posts %}
     <li><span>{{ post.date | date_to_string }}</span> &raquo; <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a></li>

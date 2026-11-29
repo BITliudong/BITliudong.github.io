@@ -46,7 +46,7 @@
         sceneButton.replaceWith(musicButton);
         const label = musicButton.querySelector('#music-label');
         const piano = document.createElement('audio');
-        piano.src = './piano.wav';
+        piano.src = piano.canPlayType('audio/mpeg') ? './piano.mp3' : './piano.wav';
         piano.preload = 'auto';
         piano.loop = true;
         piano.hidden = true;

@@ -21,7 +21,8 @@ tag is appended to the ciphertext for the browser Web Crypto API. Passwords are
 normalized to NFC; emoji presentation selectors are ignored consistently in
 both encryption and decryption. Passwords are not stored in browser storage.
 
-The original piano melody loops through a native audio element using `for-you/piano.wav`.
+The original piano melody loops through a native audio element that prefers
+`for-you/piano.mp3` and uses `for-you/piano.wav` if MP3 is unsupported.
 The page tries to play after unlock. The play/pause button can start playback
 directly on browsers that require a tap.
 Reduced motion displays the completed curve. The animation can be paused or
